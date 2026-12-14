@@ -61,27 +61,26 @@ The tour is written by an LLM you already use: Claude Code, Codex CLI, Gemini CL
 
 ## How it works
 
-```text
- your repository                          cache directory (deleted after writing)
- ───────────────                          ──────────────────────────────────────
- git archive <base>  ──────────────────▶  base/          files before the change
- git archive <head>  ──────────────────▶  head/          files after the change
- git diff            ──────────────────▶  change.diff
- git log             ──────────────────▶  commits.txt
- (built into tour)   ──────────────────▶  lessons/       what senior engineers have learned
-                                                 │
-                                                 ▼
-                      Claude Code / Codex / Gemini / OpenCode / Copilot / Pi, started in that directory
-                      with read-only permissions. It reads, then writes the
-                      tour as JSON.
-                                                 │
-                                                 ▼
- tour checks every file and line the JSON points to. If something is wrong,
- it asks the LLM to fix only that (up to 2 times). The tour is saved.
-                                                 │
-                                                 ▼
- tour shows the tour. The code on screen is read from git at the right commit,
- never copied from the LLM's reply.
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 280}}}%%
+flowchart TD
+    repo["Your repository<br>git archive &lt;base&gt;<br>git archive &lt;head&gt;<br>git diff · git log"]
+    lessons["Built into tour<br>what senior engineers<br>have learned"]
+    subgraph cache["Cache directory (deleted after writing)"]
+        files["base/ · files before the change<br>head/ · files after the change<br>change.diff · commits.txt<br>lessons/"]
+    end
+    llm["Claude Code / Codex / Gemini /<br>OpenCode / Copilot / Pi,<br>started there with read-only<br>permissions, writes the tour<br>as JSON"]
+    check["tour checks every file<br>and line the JSON points to"]
+    saved["The tour is saved"]
+    show["tour shows the tour.<br>The code on screen is read<br>from git at the right commit,<br>never copied from the LLM's reply"]
+
+    repo -- export --> files
+    lessons -- export --> files
+    files -- write --> llm
+    llm -- check --> check
+    check -- "wrong: the LLM fixes<br>only that (up to 2 times)" --> llm
+    check -- correct --> saved
+    saved -- show --> show
 ```
 
 1. **Export.** `tour` reads your repository with `git archive`, `git diff` and `git log`, and writes the files into a new directory in your cache. Only files that git tracks are exported. When you tour uncommitted changes, untracked files that are not ignored are exported too. Files in `.gitignore`, such as `.env`, are never exported.

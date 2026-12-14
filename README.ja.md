@@ -61,27 +61,26 @@ AI に頼めば、動くコードはできます。でも、なぜそう書い�
 
 ## 仕組み
 
-```text
- your repository                          cache directory (deleted after writing)
- ───────────────                          ──────────────────────────────────────
- git archive <base>  ──────────────────▶  base/          files before the change
- git archive <head>  ──────────────────▶  head/          files after the change
- git diff            ──────────────────▶  change.diff
- git log             ──────────────────▶  commits.txt
- (built into tour)   ──────────────────▶  lessons/       what senior engineers have learned
-                                                 │
-                                                 ▼
-                      Claude Code / Codex / Gemini / OpenCode / Copilot / Pi, started in that directory
-                      with read-only permissions. It reads, then writes the
-                      tour as JSON.
-                                                 │
-                                                 ▼
- tour checks every file and line the JSON points to. If something is wrong,
- it asks the LLM to fix only that (up to 2 times). The tour is saved.
-                                                 │
-                                                 ▼
- tour shows the tour. The code on screen is read from git at the right commit,
- never copied from the LLM's reply.
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 280}}}%%
+flowchart TD
+    repo["自分のリポジトリ<br>git archive &lt;base&gt;<br>git archive &lt;head&gt;<br>git diff · git log"]
+    lessons["tour に組み込み<br>経験を積んだエンジニアが<br>書き残してきたこと"]
+    subgraph cache["キャッシュのディレクトリ（書き終えたら消す）"]
+        files["base/ · 変更前のファイル<br>head/ · 変更後のファイル<br>change.diff · commits.txt<br>lessons/"]
+    end
+    llm["Claude Code / Codex / Gemini /<br>OpenCode / Copilot / Pi を<br>そこで読み取り専用の権限で起動。<br>ツアーを JSON で書く"]
+    check["JSON が指すファイルと行を<br>tour が 1 つずつ確かめる"]
+    saved["ツアーを保存"]
+    show["tour がツアーを見せる。<br>画面のコードは、そのコミットの<br>git から読み、LLM の返答から<br>写さない"]
+
+    repo -- 書き出す --> files
+    lessons -- 書き出す --> files
+    files -- 書かせる --> llm
+    llm -- 確かめる --> check
+    check -- "誤り: そこだけを LLM が<br>直す（最大 2 回）" --> llm
+    check -- 正しい --> saved
+    saved -- 見せる --> show
 ```
 
 1. **書き出す。** `tour` は `git archive`、`git diff`、`git log` でリポジトリを読み、キャッシュの中に作った新しいディレクトリへファイルを書き出します。書き出すのは git が追跡しているファイルだけです。未コミットの変更をツアーにするときは、無視されていない未追跡のファイルも書き出します。`.gitignore` にあるファイル（`.env` など）は書き出しません。
